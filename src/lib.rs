@@ -14,6 +14,6 @@ pub mod render;
 pub mod tool;
 
 pub use agent::{Agent, Call, Decision, Planner};
-pub use harness::{run, Outcome, Run};
+pub use harness::{run, Outcome, Run, Usage};
 pub use message::{Conversation, Message, Role};
 pub use tool::{RetryPolicy, RetryWrapper, Tool, ToolError, Toolbox, TypedTool};

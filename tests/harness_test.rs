@@ -311,3 +311,47 @@ fn retry_attempts_each_appear_as_transcript_observation() {
     assert!(tool_msgs[1].content.contains("attempt 2 error"));
     assert_eq!(tool_msgs[2].content, "ok2:y");
 }
+
+// ── Usage accounting tests ────────────────────────────────────────────────────
+
+#[test]
+fn usage_tracks_steps_tool_calls_and_chars() {
+    // Scenario: one UseTool call then Reply — same as tool_result_flows_into_reply.
+    // Messages appended:
+    //   system "sys"              → 3 chars
+    //   user   "go"               → 2 chars
+    //   assistant "call reverse(abc)" → 17 chars
+    //   tool   "cba"              → 3 chars
+    //   assistant "cba" (reply)   → 3 chars  (total 28)
+    let tools = Toolbox::new().with(Tool::new("reverse", "", reverse));
+    let agent = Agent::new("t", "sys", tool_then_reply);
+    let run = harness::run(&agent, &tools, "go", 5);
+
+    assert_eq!(run.usage.steps, 2);
+    assert_eq!(run.usage.tool_calls, 1);
+    assert_eq!(run.usage.chars, 28);
+}
+
+#[test]
+fn usage_immediate_reply_zero_tool_calls() {
+    let tools = Toolbox::new();
+    let agent = Agent::new("t", "sys", always_reply);
+    let run = harness::run(&agent, &tools, "go", 5);
+
+    assert_eq!(run.usage.steps, 1);
+    assert_eq!(run.usage.tool_calls, 0);
+    // "sys"(3) + "go"(2) + "hi"(2) = 7
+    assert_eq!(run.usage.chars, 7);
+}
+
+#[test]
+fn usage_multi_tool_batch_counts_each_call() {
+    // two_tool_batch issues UseTools([unknown, reverse]) then replies.
+    // tool_calls should be 2 (one per call in the batch).
+    let tools = Toolbox::new().with(Tool::new("reverse", "", reverse));
+    let agent = Agent::new("t", "sys", two_tool_batch);
+    let run = harness::run(&agent, &tools, "go", 5);
+
+    assert_eq!(run.usage.steps, 2);
+    assert_eq!(run.usage.tool_calls, 2);
+}
