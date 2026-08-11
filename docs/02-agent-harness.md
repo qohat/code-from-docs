@@ -61,7 +61,7 @@ one-line-per-turn form) for logs and PR descriptions.
 **Acceptance:** `render_markdown(&Conversation) -> String`; snapshot-tested;
 no I/O.
 
-### 🚧 C10 — Provider trait (LLM seam)
+### ✅ C10 — Provider trait (LLM seam)
 Introduce a `Provider` trait behind the `Planner` seam so a real LLM can back the
 planner, with the pure `fn` planner remaining the default/test double.
 **Acceptance:** `trait Provider { fn plan(&self, &Conversation) -> Decision }`;

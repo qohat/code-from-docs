@@ -22,26 +22,47 @@ pub enum Decision {
     UseTools(Vec<Call>),
 }
 
-/// A `Planner` maps the current conversation to the next [`Decision`].
+/// The single seam where a real LLM can plug in.
 ///
-/// This is the single seam where a real LLM would plug in. Here it is an
-/// ordinary `fn` pointer, which keeps the harness pure and deterministic.
-pub type Planner = fn(&Conversation) -> Decision;
-
-/// Immutable agent definition.
-#[derive(Debug, Clone)]
-pub struct Agent {
-    pub name: String,
-    pub system_prompt: String,
-    pub planner: Planner,
+/// Any type implementing this trait can back an [`Agent`]: a bare `fn` pointer,
+/// a closure, a `FnPlanner` wrapper, or a future network-backed struct — as long
+/// as it remains free of I/O inside the core modules.
+pub trait Provider {
+    fn plan(&self, conversation: &Conversation) -> Decision;
 }
 
-impl Agent {
-    pub fn new(
-        name: impl Into<String>,
-        system_prompt: impl Into<String>,
-        planner: Planner,
-    ) -> Self {
+/// Blanket impl so bare `fn` pointers and closures implement [`Provider`]
+/// without an explicit wrapper.
+impl<F: Fn(&Conversation) -> Decision> Provider for F {
+    fn plan(&self, conversation: &Conversation) -> Decision {
+        self(conversation)
+    }
+}
+
+/// Named adapter that wraps a `fn` pointer and implements [`Provider`].
+///
+/// Use this when you need an explicit, nameable provider type rather than
+/// relying on the blanket impl.
+pub struct FnPlanner(pub fn(&Conversation) -> Decision);
+
+impl Provider for FnPlanner {
+    fn plan(&self, conversation: &Conversation) -> Decision {
+        (self.0)(conversation)
+    }
+}
+
+/// `Planner` is kept as a type alias for backwards compatibility.
+pub type Planner = fn(&Conversation) -> Decision;
+
+/// Immutable agent definition, generic over any [`Provider`] implementation.
+pub struct Agent<P: Provider> {
+    pub name: String,
+    pub system_prompt: String,
+    pub planner: P,
+}
+
+impl<P: Provider> Agent<P> {
+    pub fn new(name: impl Into<String>, system_prompt: impl Into<String>, planner: P) -> Self {
         Self {
             name: name.into(),
             system_prompt: system_prompt.into(),
@@ -49,8 +70,8 @@ impl Agent {
         }
     }
 
-    /// Ask the planner what to do next given `conversation`.
+    /// Ask the provider what to do next given `conversation`.
     pub fn decide(&self, conversation: &Conversation) -> Decision {
-        (self.planner)(conversation)
+        self.planner.plan(conversation)
     }
 }

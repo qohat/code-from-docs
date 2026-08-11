@@ -13,7 +13,7 @@ pub mod message;
 pub mod render;
 pub mod tool;
 
-pub use agent::{Agent, Call, Decision, Planner};
+pub use agent::{Agent, Call, Decision, FnPlanner, Planner, Provider};
 pub use harness::{run, Outcome, Run};
 pub use message::{Conversation, Message, Role};
 pub use tool::{RetryPolicy, RetryWrapper, Tool, ToolError, Toolbox, TypedTool};

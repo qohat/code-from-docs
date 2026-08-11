@@ -1,7 +1,7 @@
 //! The run loop: a pure state machine that folds decisions until the agent
 //! replies or a step budget is exhausted.
 
-use crate::agent::{Agent, Decision};
+use crate::agent::{Agent, Decision, Provider};
 use crate::message::{Conversation, Message};
 use crate::tool::Toolbox;
 
@@ -26,8 +26,8 @@ pub struct Run {
 ///
 /// Pure: returns the next conversation plus `Some(answer)` when the agent chose
 /// to reply (signalling the loop to stop) or `None` when it used a tool.
-fn step(
-    agent: &Agent,
+fn step<P: Provider>(
+    agent: &Agent<P>,
     tools: &Toolbox,
     conversation: Conversation,
 ) -> (Conversation, Option<String>) {
@@ -66,7 +66,12 @@ fn step(
 ///
 /// Seeds the conversation with the system prompt and the user's task, then
 /// folds [`step`] until the agent replies.
-pub fn run(agent: &Agent, tools: &Toolbox, task: impl Into<String>, max_steps: usize) -> Run {
+pub fn run<P: Provider>(
+    agent: &Agent<P>,
+    tools: &Toolbox,
+    task: impl Into<String>,
+    max_steps: usize,
+) -> Run {
     let mut conversation = Conversation::new()
         .with(Message::system(agent.system_prompt.clone()))
         .with(Message::user(task));
