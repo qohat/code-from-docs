@@ -49,7 +49,7 @@ JSON instead of a bare string, while keeping the pure-function contract.
 **Acceptance:** a `TypedTool<In, Out>` adapter; existing string tools still work;
 invalid JSON yields `ToolError::InvalidInput`.
 
-### 🚧 C8 — Token / step budget accounting
+### ✅ C8 — Token / step budget accounting
 Track a cost estimate per run (steps taken, tool calls, chars produced) and
 return it in `Run`.
 **Acceptance:** `Run.usage: Usage { steps, tool_calls, chars }`; unit-tested on
